@@ -60,8 +60,8 @@ const GAUTENG_VENUES = [
     city: 'Sandton',
   },
   {
-    keywords: ['wits', 'chris seabrooke', 'east campus'],
-    venueName: 'Wits University (East Campus)',
+    keywords: ['wits', 'chris seabrooke', 'east campus', 'saiia', 'jan smuts house'],
+    venueName: 'Wits University / SAIIA (Braamfontein)',
     fullStreetAddress: '1 Jan Smuts Avenue, Braamfontein, Johannesburg, 2000',
     city: 'Johannesburg',
   },
@@ -103,7 +103,7 @@ const DIPLOMATIC_KEYWORDS = [
   'dirco', 'media invite', 'media advisory', 'media briefing', 'international relations',
   'embassy', 'high commission', 'state visit', 'working visit', 'sadc', 'brics',
   'african union', 'united nations', 'g20', 'ambassador', 'bilateral', 'summit',
-  'trade mission', 'investment forum', 'consular', 'foreign policy', 'the dtic',
+  'trade mission', 'investment forum', 'consular', 'foreign policy', 'the dtic', 'saiia',
 ];
 
 function stripCdataAndHtml(html) {
@@ -122,39 +122,84 @@ function stripCdataAndHtml(html) {
     .trim();
 }
 
-function extractEventDate(body, fallbackDateStr) {
-  // 1. Explicit "Date: ..." line (handles newline right after colon)
-  const labelMatch = body.match(/Date\s*:\s*\n?\s*([^\n.;]{5,60})/i);
-  if (labelMatch && /\d/.test(labelMatch[1])) {
-    return labelMatch[1].trim();
-  }
+function getSastTodayStartMs() {
+  // South Africa Standard Time is UTC+2
+  const nowSast = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const yyyy = nowSast.getUTCFullYear();
+  const mm = String(nowSast.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(nowSast.getUTCDate()).padStart(2, '0');
+  return new Date(`${yyyy}-${mm}-${dd}T00:00:00+02:00`).getTime();
+}
 
-  // 2. Full weekday + day + month + year inside advisory text
+function parseEventDateInfo(body, fallbackDateStr) {
+  let displayDate = '';
+  let parsedMs = null;
+
+  const labelMatch = body.match(/Date\s*:\s*\n?\s*([^\n.;]{5,65})/i);
   const fullSentenceMatch = body.match(
     /(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+202\d/i
   );
-  if (fullSentenceMatch) return fullSentenceMatch[0].trim();
-
-  // 3. Date range or Day + Month + Year
   const dmyMatch = body.match(
     /\d{1,2}(?:\s*(?:and|to|-|–)\s*\d{1,2})?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+202\d/i
   );
-  if (dmyMatch) return dmyMatch[0].trim();
 
-  // 4. Fallback to formatted publish date
-  const parsed = new Date(fallbackDateStr);
-  if (!isNaN(parsed.getTime())) {
-    return (
-      'Published ' +
-      parsed.toLocaleDateString('en-ZA', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    );
+  if (labelMatch && /\d/.test(labelMatch[1])) {
+    displayDate = labelMatch[1].trim();
+  } else if (fullSentenceMatch) {
+    displayDate = fullSentenceMatch[0].trim();
+  } else if (dmyMatch) {
+    displayDate = dmyMatch[0].trim();
   }
-  return 'Check advisory date';
+
+  if (displayDate) {
+    // Extract the last day + month + year for multi-day ranges like "16 and 17 August 2026"
+    const cleanMatch = displayDate.match(
+      /(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(202\d)/i
+    );
+    if (cleanMatch) {
+      const ts = Date.parse(`${cleanMatch[1]} ${cleanMatch[2]} ${cleanMatch[3]} 00:00:00 GMT+0200`);
+      if (!isNaN(ts)) parsedMs = ts;
+    }
+  }
+
+  if (!displayDate) {
+    const pub = new Date(fallbackDateStr);
+    if (!isNaN(pub.getTime())) {
+      displayDate =
+        'Posted ' +
+        pub.toLocaleDateString('en-ZA', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        });
+      parsedMs = pub.getTime();
+    } else {
+      displayDate = 'Check source website';
+    }
+  }
+
+  const todayStart = getSastTodayStartMs();
+  const oneDayMs = 24 * 60 * 60 * 1000;
+
+  let timingStatus = 'UPCOMING';
+  let daysAwayLabel = 'Upcoming';
+
+  if (parsedMs !== null) {
+    const diffDays = Math.floor((parsedMs - todayStart) / oneDayMs);
+    if (diffDays === 0) {
+      timingStatus = 'TODAY';
+      daysAwayLabel = 'Happening Today';
+    } else if (diffDays > 0) {
+      timingStatus = 'UPCOMING';
+      daysAwayLabel = diffDays === 1 ? 'Tomorrow' : `In ${diffDays} days`;
+    } else {
+      timingStatus = 'PAST';
+      daysAwayLabel = Math.abs(diffDays) === 1 ? 'Yesterday' : `${Math.abs(diffDays)} days ago`;
+    }
+  }
+
+  return { displayDate, parsedMs: parsedMs || Date.now(), timingStatus, daysAwayLabel };
 }
 
 function detectCity(text) {
@@ -164,7 +209,7 @@ function detectCity(text) {
   if (l.includes('sandton') || l.includes('sandhurst') || l.includes('sandown')) return 'Sandton';
   if (l.includes('midrand') || l.includes('gallagher') || l.includes('dbsa')) return 'Midrand';
   if (l.includes('pretoria') || l.includes('tshwane') || l.includes('hatfield') || l.includes('arcadia') || l.includes('rietondale') || l.includes('dirco')) return 'Pretoria';
-  if (l.includes('johannesburg') || l.includes('braamfontein') || l.includes('soweto')) return 'Johannesburg';
+  if (l.includes('johannesburg') || l.includes('braamfontein') || l.includes('soweto') || l.includes('saiia') || l.includes('wits')) return 'Johannesburg';
   return 'Other';
 }
 
@@ -186,7 +231,7 @@ function resolveLocation(text) {
 
   const isGauteng = GAUTENG_TOWNS.some((t) => combined.includes(t));
   const city = detectCity(combined);
-  const address = rawVenue || (isGauteng ? `${city}, Gauteng, South Africa` : 'See official advisory link');
+  const address = rawVenue || (isGauteng ? `${city}, Gauteng, South Africa` : 'See source website for venue');
 
   return {
     venueName: rawVenue || 'Official Diplomatic Venue',
@@ -197,90 +242,109 @@ function resolveLocation(text) {
   };
 }
 
-function extractRsvp(rawText, sourceUrl) {
-  const blockMatch = rawText.match(/(RSVP|Media accreditation|Enquiries)\s*:?([\s\S]{0,450})/i);
-  const block = blockMatch ? blockMatch[0] : rawText;
+function extractRsvpAndLinks(rawHtmlOrText, cleanText, sourceUrl) {
+  // Look for registration links in BOTH raw HTML hrefs and plain text
+  const urlCandidates = Array.from(
+    new Set((rawHtmlOrText.match(/https?:\/\/[^\s"'<>)]+/gi) || []))
+  );
+
+  const registrationUrl =
+    urlCandidates.find((u) =>
+      /mrs\.gcis\.gov\.za|docs\.google\.com\/forms|forms\.gle|zoom\.us|teams\.microsoft|eventbrite|register|accreditation|rsvp/i.test(u)
+    ) || sourceUrl;
+
+  const blockMatch = cleanText.match(/(RSVP|Media accreditation|Registration|Enquiries)\s*:?([\s\S]{0,450})/i);
+  const block = blockMatch ? blockMatch[0] : cleanText;
 
   const emails = Array.from(new Set(block.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/gi) || []));
   const phones = Array.from(new Set(block.match(/(\+27|0)\s*\(?\d{1,2}\)?[\s-]?\d{3}[\s-]?\d{4}/g) || []));
-  const portalMatch = block.match(/https?:\/\/mrs\.gcis\.gov\.za[^\s)]+|https?:\/\/[^\s)]+/i);
-  const portalUrl = portalMatch ? portalMatch[0] : undefined;
-  const arrivalMatch = rawText.match(/media\s+to\s+arrive\s+(?:at|by)\s+([0-9h:apm\s]+)/i);
-  const deadlineMatch = rawText.match(/(?:RSVP|accreditation)[^.\n]*?\bby\s+([^.\n]+)/i);
+  const arrivalMatch = cleanText.match(/media\s+to\s+arrive\s+(?:at|by)\s+([0-9h:apm\s]+)/i);
+  const deadlineMatch = cleanText.match(/(?:RSVP|accreditation|registration)[^.\n]*?\bby\s+([^.\n]+)/i);
 
   const steps = [];
-  if (portalUrl) steps.push(`Submit accreditation on portal: ${portalUrl}.`);
-  if (emails.length > 0) steps.push(`Email Full Name, Media House, Press Card/ID No., and Mobile to ${emails.join(' and ')}.`);
-  if (phones.length > 0) steps.push(`Confirm via phone/WhatsApp on ${phones[0]}.`);
+  if (registrationUrl && registrationUrl !== sourceUrl) {
+    steps.push(`Register directly at: ${registrationUrl}.`);
+  }
+  if (emails.length > 0) {
+    steps.push(`Email Full Name, Media House, Press Card/ID No., and Mobile to ${emails.join(' and ')}.`);
+  }
+  if (phones.length > 0) {
+    steps.push(`Confirm via phone/WhatsApp on ${phones[0]}.`);
+  }
   if (steps.length === 0) {
-    steps.push(`Check the official advisory (${sourceUrl}) or email DIRCO Media Liaison with your Full Name, Media House, and ID/Press Card.`);
+    steps.push(`Open the Registration / Source Website button below to register or RSVP online.`);
   }
   if (deadlineMatch) steps.push(`Deadline: ${deadlineMatch[1].trim()}.`);
   if (arrivalMatch) steps.push(`Media arrival: ${arrivalMatch[1].trim()}.`);
 
   return {
-    emails: emails.length > 0 ? emails : ['media@dirco.gov.za'],
+    emails,
     phones,
-    portalUrl,
+    registrationUrl,
+    sourceUrl,
     instructions: steps.join(' '),
-    accreditationNotes: 'Bring a valid Press Card and SA ID or Passport for security screening.',
+    accreditationNotes: 'Carry a valid Press Card and SA ID or Passport for security access.',
   };
 }
 
-function buildEvent(id, title, body, dateStr, sourceUrl, host, forceInclude = false) {
+function buildEvent(id, title, rawContent, dateStr, sourceUrl, host, forceInclude = false) {
   const cleanTitle = stripCdataAndHtml(title);
-  const cleanBody = stripCdataAndHtml(body);
+  const cleanBody = stripCdataAndHtml(rawContent);
   const combined = `${cleanTitle}\n${cleanBody}`;
   const lower = combined.toLowerCase();
 
-  const isInvite = /media\s+(invite|advisory|alert|accreditation|briefing)|members of the media|venue\s*:|rsvp\s*:/i.test(combined);
+  const isInvite = /media\s+(invite|advisory|alert|accreditation|briefing)|members of the media|register|seminar|symposium|dialogue|venue\s*:|rsvp\s*:/i.test(
+    combined
+  );
   const isDiplo = DIPLOMATIC_KEYWORDS.some((kw) => lower.includes(kw));
   if (!forceInclude && !isInvite && !isDiplo) return null;
 
   const timeMatch = cleanBody.match(/Time\s*:\s*\n?\s*([^\n]+)/i);
+  const dateInfo = parseEventDateInfo(cleanBody, dateStr);
   const location = resolveLocation(combined);
+  const rsvp = extractRsvpAndLinks(rawContent, cleanBody, sourceUrl);
 
   return {
     id,
     title: cleanTitle,
     hostOrganisation: host,
     countriesInvolved: ['South Africa', 'International Partners'],
-    category: lower.includes('trade') || lower.includes('business') ? 'Trade & Business' : lower.includes('state visit') ? 'State Visit' : 'Media Invite',
-    date: extractEventDate(cleanBody, dateStr),
-    publishedTimestamp: new Date(dateStr).getTime() || Date.now(),
-    startTime: timeMatch ? timeMatch[1].trim() : 'See advisory details',
+    date: dateInfo.displayDate,
+    eventTimestamp: dateInfo.parsedMs,
+    timingStatus: dateInfo.timingStatus,
+    daysAwayLabel: dateInfo.daysAwayLabel,
+    startTime: timeMatch ? timeMatch[1].trim() : 'See source website',
     isLiveSource: true,
     location,
-    rsvp: extractRsvp(cleanBody, sourceUrl),
+    rsvp,
     sourceUrl,
     constructiveBrief: {
-      whyItMatters: cleanBody.split('\n').find((l) => l.length > 55)?.slice(0, 220) + '...' || 'Official South African diplomatic engagement.',
+      whyItMatters:
+        cleanBody.split('\n').find((l) => l.length > 55)?.slice(0, 220) + '...' ||
+        'Official South African diplomatic engagement.',
       questionsForMedia: ['What trade, visa, or fellowship outcomes benefit Gauteng youth and SMMEs?'],
     },
   };
 }
 
-async function fetchDircoRss(feedUrl, label) {
+async function fetchRssFeed(feedUrl, label, forceInclude = true) {
   try {
-    const res = await fetch(feedUrl, {
-      headers: FETCH_HEADERS,
-      signal: AbortSignal.timeout(8000),
-    });
+    const res = await fetch(feedUrl, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return [];
     const xml = await res.text();
     const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
     const events = [];
 
     for (const item of items.slice(0, 12)) {
-      const title = (item.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || 'DIRCO Event';
-      const link = (item.match(/<link>([\s\S]*?)<\/link>/i) || [])[1] || 'https://dirco.gov.za';
+      const title = (item.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || label;
+      const link = stripCdataAndHtml((item.match(/<link>([\s\S]*?)<\/link>/i) || [])[1] || feedUrl);
       const pubDate = (item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i) || [])[1] || new Date().toISOString();
       const content =
         (item.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/i) || [])[1] ||
         (item.match(/<description>([\s\S]*?)<\/description>/i) || [])[1] ||
         '';
 
-      const ev = buildEvent(`rss-${link.slice(-16)}`, title, content, pubDate, link.trim(), label, true);
+      const ev = buildEvent(`rss-${link.slice(-16)}`, title, content, pubDate, link, label, forceInclude);
       if (ev) events.push(ev);
     }
     return events;
@@ -332,17 +396,18 @@ async function fetchGovZa() {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
 
-  const [invitesRss, advisoriesRss, dircoApi, govza] = await Promise.all([
-    fetchDircoRss('https://dirco.gov.za/category/media-invite/feed/', 'DIRCO Media Invite (Live)'),
-    fetchDircoRss('https://dirco.gov.za/category/media-advisory/feed/', 'DIRCO Media Advisory (Live)'),
+  const [invitesRss, advisoriesRss, dircoEventsRss, saiiaEventsRss, dircoApi, govza] = await Promise.all([
+    fetchRssFeed('https://dirco.gov.za/category/media-invite/feed/', 'DIRCO Media Invite', true),
+    fetchRssFeed('https://dirco.gov.za/category/media-advisory/feed/', 'DIRCO Media Advisory', true),
+    fetchRssFeed('https://dirco.gov.za/events/feed/', 'DIRCO Events Calendar', true),
+    fetchRssFeed('https://saiia.org.za/events/feed/', 'SAIIA Events (Joburg)', true),
     fetchDircoApi(),
     fetchGovZa(),
   ]);
 
-  // Deduplicate by title
   const seen = new Set();
   const unique = [];
-  for (const ev of [...invitesRss, ...advisoriesRss, ...dircoApi, ...govza]) {
+  for (const ev of [...invitesRss, ...advisoriesRss, ...dircoEventsRss, ...saiiaEventsRss, ...dircoApi, ...govza]) {
     const key = ev.title.toLowerCase().slice(0, 55);
     if (!seen.has(key)) {
       seen.add(key);
@@ -350,19 +415,29 @@ export default async function handler(req, res) {
     }
   }
 
-  // Sort by newest first, boosting Kempton Park & Gauteng
+  // STRICT SORT:
+  // 1. TODAY first
+  // 2. UPCOMING soonest-first (tomorrow before next month)
+  // 3. PAST most-recent-first at the bottom
+  const statusWeight = { TODAY: 1, UPCOMING: 2, ONGOING: 3, PAST: 4 };
   unique.sort((a, b) => {
-    const cityBoost = (e) => (e.location.city === 'Kempton Park' ? 2 : e.location.isGautengPriority ? 1 : 0);
-    if (b.publishedTimestamp !== a.publishedTimestamp) {
-      return b.publishedTimestamp - a.publishedTimestamp;
+    const wA = statusWeight[a.timingStatus] || 3;
+    const wB = statusWeight[b.timingStatus] || 3;
+    if (wA !== wB) return wA - wB;
+
+    if (a.timingStatus === 'UPCOMING') {
+      // Soonest upcoming date first!
+      return a.eventTimestamp - b.eventTimestamp;
     }
-    return cityBoost(b) - cityBoost(a);
+    // Past events: most recent first
+    return b.eventTimestamp - a.eventTimestamp;
   });
 
   res.status(200).json({
     appName: 'Diplomatically Involved',
     syncedAt: new Date().toISOString(),
-    liveCount: unique.length,
+    upcomingCount: unique.filter((e) => e.timingStatus === 'TODAY' || e.timingStatus === 'UPCOMING').length,
+    totalCount: unique.length,
     events: unique,
   });
 }
