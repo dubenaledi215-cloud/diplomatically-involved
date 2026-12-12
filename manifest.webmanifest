@@ -1,0 +1,16 @@
+{
+  "name": "Diplomatically Involved",
+  "short_name": "DiploInvolved",
+  "description": "Kempton Park & Gauteng diplomatic events, verified addresses, RSVP guides, constructive diplomacy & Youth/SMME opportunities.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
