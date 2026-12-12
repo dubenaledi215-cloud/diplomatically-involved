@@ -15,11 +15,11 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span class="inline-block text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full mb-1.5">
-            Kempton Park &amp; All Gauteng • Live
+            Upcoming First • Kempton Park &amp; Gauteng
           </span>
           <h1 class="text-2xl font-bold">Diplomatically Involved</h1>
           <p class="text-xs text-slate-300 mt-0.5">
-            <span id="liveStatus">Connecting to DIRCO &amp; Gov.za...</span> • Synced <strong id="lastSynced">--:--</strong>
+            <span id="liveStatus">Checking upcoming DIRCO, SAIIA &amp; Gov.za events...</span> • Synced <strong id="lastSynced">--:--</strong>
           </p>
         </div>
         <div class="flex gap-2">
@@ -32,8 +32,32 @@
         </div>
       </div>
 
+      <!-- Direct Official Registration & Source Portals -->
+      <div class="mt-4 bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-300 mb-2">
+          Official Registration &amp; Source Websites (Direct Access)
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <a href="https://mrs.gcis.gov.za/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">
+            📝 GCIS Media Accreditation Portal ↗
+          </a>
+          <a href="https://dirco.gov.za/category/media-invite/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">
+            DIRCO Media Invites ↗
+          </a>
+          <a href="https://www.thepresidency.gov.za/media-advisories" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">
+            The Presidency Advisories ↗
+          </a>
+          <a href="https://www.gov.za/newsroom/media-advisories" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">
+            Gov.za Media Advisories ↗
+          </a>
+          <a href="https://saiia.org.za/events/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">
+            SAIIA Events (Joburg) ↗
+          </a>
+        </div>
+      </div>
+
       <div class="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-800">
-        <button onclick="switchTab('events')" id="tab-events" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white">1. Events, Date &amp; RSVP</button>
+        <button onclick="switchTab('events')" id="tab-events" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white">1. Upcoming Events &amp; Registration</button>
         <button onclick="switchTab('constructive')" id="tab-constructive" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">2. Constructive Diplomacy</button>
         <button onclick="switchTab('opportunities')" id="tab-opportunities" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">3. Youth &amp; SMME Opportunities</button>
       </div>
@@ -42,7 +66,11 @@
 
   <main class="max-w-4xl mx-auto px-4 mt-5">
     <section id="panel-events">
+      <!-- Upcoming vs All Filter -->
+      <div id="timingFilters" class="flex flex-wrap gap-2 mb-3"></div>
+      <!-- Gauteng City Filter -->
       <div id="cityFilters" class="flex flex-wrap gap-2 mb-4"></div>
+      <div id="upcomingNotice" class="hidden mb-4 bg-blue-50 border border-blue-200 text-blue-900 rounded-xl p-3 text-xs"></div>
       <div id="eventsList" class="space-y-4"></div>
     </section>
 
@@ -55,39 +83,16 @@
   </main>
 
   <script>
-    const STARTER_EVENTS = [
-      {
-        id: 'dirco-dec11-2026',
-        title: 'Minister Lamola Media Briefing on International Developments, SADC & G20 Agenda',
-        hostOrganisation: 'DIRCO (Verified Archive)',
-        countriesInvolved: ['South Africa', 'SADC', 'G20 Partners'],
-        date: 'Friday, 11 December 2026',
-        startTime: '10:00 (Media arrive by 09:30)',
-        location: {
-          venueName: 'DIRCO Media Briefing Room, OR Tambo Building',
-          fullStreetAddress: '460 Soutpansberg Road, Rietondale, Pretoria, 0084',
-          city: 'Pretoria',
-          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=460+Soutpansberg+Road+Rietondale+Pretoria+0084'
-        },
-        rsvp: {
-          emails: ['KgweteN@dirco.gov.za'],
-          phones: ['+27 72 390 6634'],
-          instructions: 'Email Full Name, Media House, Press Card/ID No., and Mobile to KgweteN@dirco.gov.za. Enquiries: Ms Phindile Kunene (+27 72 390 6634).',
-          accreditationNotes: 'Bring Press Card and SA ID / Passport.'
-        },
-        sourceUrl: 'https://dirco.gov.za',
-        constructiveBrief: {
-          whyItMatters: 'Covers South Africa SADC Chairship, continental peace and security, international law, and G20 Presidency legacy.',
-          questionsForMedia: ['What timelines exist for upcoming bilateral MoUs, trade missions, and youth cadet intakes?']
-        }
-      },
+    const ANCHOR_HUBS = [
       {
         id: 'kempton-ortia-01',
-        title: 'Visiting Diplomatic Arrivals & Media Welcome Precinct (Kempton Park)',
+        title: 'O.R. Tambo Airport Diplomatic Arrivals & VIP Media Precinct (Kempton Park)',
         hostOrganisation: 'DIRCO / ACSA Protocol Desk',
         countriesInvolved: ['South Africa', 'Visiting State Delegations'],
         date: 'Ongoing • Per State Visit Advisory',
-        startTime: 'Check flight / protocol arrival slot',
+        timingStatus: 'ONGOING',
+        daysAwayLabel: 'Active Hub',
+        startTime: 'Check official flight / protocol arrival slot',
         location: {
           venueName: 'O.R. Tambo International Airport (Media / VIP Precinct)',
           fullStreetAddress: '1 Jones Road, O.R. Tambo International Airport, Kempton Park, 1632',
@@ -97,10 +102,11 @@
         rsvp: {
           emails: ['Mediadesk@airports.co.za', 'KgweteN@dirco.gov.za'],
           phones: ['+27 76 431 3078'],
-          instructions: 'Email Full Name, Media House, Press Card/ID No., and Mobile to Mediadesk@airports.co.za and copy KgweteN@dirco.gov.za for VIP precinct clearance.',
+          registrationUrl: 'https://mrs.gcis.gov.za/',
+          instructions: 'Email Full Name, Media House, Press Card/ID No., and Mobile to Mediadesk@airports.co.za and copy KgweteN@dirco.gov.za, or register on the GCIS Portal for State Visits.',
           accreditationNotes: 'Valid Press Card and SA ID / Passport required for airport security.'
         },
-        sourceUrl: 'https://dirco.gov.za',
+        sourceUrl: 'https://dirco.gov.za/category/media-invite/',
         constructiveBrief: {
           whyItMatters: 'Primary gateway for Heads of State and Foreign Ministers arriving in Gauteng for bilateral talks and SADC/AU summits.',
           questionsForMedia: ['What bilateral trade or visa-facilitation agreements will be signed during this visit?']
@@ -108,10 +114,12 @@
       },
       {
         id: 'kempton-emperors-02',
-        title: 'Regional Diplomatic, SADC & Pan-African Summits Venue',
+        title: 'Emperors Palace Regional Diplomatic & SADC Summits Venue (Kempton Park)',
         hostOrganisation: 'Emperors Palace / DIRCO / SADC',
         countriesInvolved: ['South Africa', 'SADC', 'African Union'],
-        date: 'Scheduled • Check Summit Calendar',
+        date: 'Ongoing • Scheduled Summits',
+        timingStatus: 'ONGOING',
+        daysAwayLabel: 'Active Hub',
         startTime: '09:00',
         location: {
           venueName: 'Emperors Palace Convention Centre',
@@ -122,13 +130,42 @@
         rsvp: {
           emails: ['media@dirco.gov.za'],
           phones: ['+27 11 928 1000'],
-          instructions: 'Send RSVP with Name, Media House, ID/Passport No., and Vehicle Registration to media@dirco.gov.za.',
+          registrationUrl: 'https://mrs.gcis.gov.za/',
+          instructions: 'Register via GCIS Accreditation Portal or email Name, Media House, ID/Passport No., and Vehicle Reg to media@dirco.gov.za.',
           accreditationNotes: 'Collect media tags at the Convention Centre registration desk.'
         },
-        sourceUrl: 'https://dirco.gov.za',
+        sourceUrl: 'https://www.sadc.int/',
         constructiveBrief: {
           whyItMatters: 'Major Ekurhuleni venue hosting regional ministerial forums, economic summits, and diplomatic galas.',
           questionsForMedia: ['How can Ekurhuleni & Gauteng small businesses plug into SADC supply chains?']
+        }
+      },
+      {
+        id: 'dirco-dec11-2026',
+        title: 'Minister Lamola Media Briefing on International Developments, SADC & G20 Agenda',
+        hostOrganisation: 'DIRCO (Recent Briefing)',
+        countriesInvolved: ['South Africa', 'SADC', 'G20 Partners'],
+        date: 'Friday, 11 December 2026',
+        timingStatus: 'PAST',
+        daysAwayLabel: 'Recent Archive',
+        startTime: '10:00 (Media arrived 09:30)',
+        location: {
+          venueName: 'DIRCO Media Briefing Room, OR Tambo Building',
+          fullStreetAddress: '460 Soutpansberg Road, Rietondale, Pretoria, 0084',
+          city: 'Pretoria',
+          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=460+Soutpansberg+Road+Rietondale+Pretoria+0084'
+        },
+        rsvp: {
+          emails: ['KgweteN@dirco.gov.za'],
+          phones: ['+27 72 390 6634'],
+          registrationUrl: 'https://dirco.gov.za/category/media-invite/',
+          instructions: 'RSVP contact: KgweteN@dirco.gov.za. Enquiries: Ms Phindile Kunene (+27 72 390 6634).',
+          accreditationNotes: 'Bring Press Card and SA ID / Passport.'
+        },
+        sourceUrl: 'https://dirco.gov.za/category/media-invite/',
+        constructiveBrief: {
+          whyItMatters: 'Covered South Africa SADC Chairship, continental peace and security, international law, and 2027 foreign policy highlights.',
+          questionsForMedia: ['What timelines exist for upcoming bilateral MoUs, trade missions, and youth cadet intakes?']
         }
       }
     ];
@@ -142,7 +179,8 @@
       { title: 'NYDA Youth Enterprise Grants & Market Linkages', org: 'NYDA', audience: 'Both', type: 'Business Grant', summary: 'Grants, vouchers, and mentorship for youth-owned businesses (18–35) across Gauteng.', location: 'Johannesburg, Tshwane, Ekurhuleni, Sedibeng & Randfontein', url: 'https://www.nyda.gov.za' }
     ];
 
-    let allEvents = [...STARTER_EVENTS];
+    let allEvents = [...ANCHOR_HUBS];
+    let selectedTiming = 'UPCOMING_FIRST'; // 'UPCOMING_FIRST' | 'UPCOMING_ONLY' | 'ALL'
     let selectedCity = 'All Gauteng';
     let selectedOpp = 'All';
     let installPrompt = null;
@@ -157,7 +195,7 @@
         await installPrompt.prompt();
         installPrompt = null;
       } else {
-        alert('To download Diplomatically Involved to your phone: tap the ⋮ menu at the top-right of Chrome and choose "Install app" or "Add to Home screen".');
+        alert('To download Diplomatically Involved: tap Chrome ⋮ menu (top-right) and choose "Install app" or "Add to Home screen".');
       }
     }
 
@@ -169,48 +207,100 @@
       });
     }
 
+    function statusBadge(ev) {
+      if (ev.timingStatus === 'TODAY') {
+        return `<span class="text-xs font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">🟢 HAPPENING TODAY</span>`;
+      }
+      if (ev.timingStatus === 'UPCOMING') {
+        return `<span class="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full">🚀 UPCOMING • ${ev.daysAwayLabel}</span>`;
+      }
+      if (ev.timingStatus === 'ONGOING') {
+        return `<span class="text-xs font-bold bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded-full">📌 ACTIVE HUB / OPEN</span>`;
+      }
+      return `<span class="text-xs font-semibold bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">📁 PAST • ${ev.daysAwayLabel}</span>`;
+    }
+
     function renderAll() {
+      const timings = [
+        { key: 'UPCOMING_FIRST', label: '🚀 Upcoming First (Recommended)' },
+        { key: 'UPCOMING_ONLY', label: 'Upcoming Dated Only' },
+        { key: 'ALL', label: 'All (Incl. Recent Archive)' }
+      ];
+      document.getElementById('timingFilters').innerHTML = timings.map((t) =>
+        `<button onclick="selectedTiming='${t.key}';renderAll()" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${selectedTiming === t.key ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-300'}">${t.label}</button>`
+      ).join('');
+
       const cities = ['All Gauteng', 'Kempton Park', 'Ekurhuleni', 'Johannesburg', 'Sandton', 'Midrand', 'Pretoria'];
       document.getElementById('cityFilters').innerHTML = cities.map((c) =>
         `<button onclick="selectedCity='${c}';renderAll()" class="px-3 py-1 rounded-full text-xs font-semibold border ${selectedCity === c ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'}">${c}</button>`
       ).join('');
 
-      const filtered = allEvents.filter((e) => selectedCity === 'All Gauteng' || e.location.city === selectedCity);
-      document.getElementById('eventsList').innerHTML = filtered.map((ev) => {
-        const mailSubject = encodeURIComponent('MEDIA RSVP: ' + ev.title);
-        const mailBody = encodeURIComponent(`Good day,\n\nPlease accept this RSVP to cover "${ev.title}" (${ev.date}) at ${ev.location.venueName} (${ev.location.fullStreetAddress}).\n\nFull Name:\nMedia House:\nPress Card / ID No.:\nMobile:\n\nKind regards,`);
-        const mailUrl = `mailto:${ev.rsvp.emails[0] || ''}?subject=${mailSubject}&body=${mailBody}`;
-        return `
-          <article class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-            <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
-              <div class="flex flex-wrap gap-1.5">
-                <span class="text-xs font-bold bg-indigo-100 text-indigo-900 px-2.5 py-0.5 rounded-full">📅 ${ev.date}</span>
-                <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">${ev.location.city}</span>
-                ${ev.isLiveSource ? '<span class="text-xs font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">LIVE</span>' : ''}
-              </div>
-              <span class="text-xs text-slate-500">${ev.hostOrganisation}</span>
-            </div>
-            <h2 class="text-base font-bold">${ev.title}</h2>
-            <p class="text-xs text-slate-700 mt-1"><strong>Date:</strong> ${ev.date} &nbsp;•&nbsp; <strong>Time:</strong> ${ev.startTime}</p>
-            <div class="mt-3 bg-slate-50 border border-slate-200 rounded-lg p-3">
-              <p class="text-[11px] font-bold uppercase text-slate-500">Address & Directions</p>
-              <p class="text-sm font-semibold mt-0.5">${ev.location.venueName}</p>
-              <p class="text-xs text-slate-700">${ev.location.fullStreetAddress}</p>
-              <a href="${ev.location.googleMapsUrl}" target="_blank" class="inline-block mt-1.5 text-xs font-bold text-blue-700 underline">Open in Google Maps →</a>
-            </div>
-            <div class="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <p class="text-[11px] font-bold uppercase text-amber-900">How to RSVP</p>
-              <p class="text-xs text-slate-800 mt-1">${ev.rsvp.instructions}</p>
-              <p class="text-[11px] text-amber-900 mt-1"><strong>Note:</strong> ${ev.rsvp.accreditationNotes}</p>
-              <div class="flex flex-wrap gap-2 mt-2.5">
-                ${ev.rsvp.emails.length ? `<a href="${mailUrl}" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">1-Tap Email RSVP</a>` : ''}
-                ${ev.rsvp.phones && ev.rsvp.phones.length ? `<a href="tel:${ev.rsvp.phones[0].replace(/\s+/g, '')}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold">Call ${ev.rsvp.phones[0]}</a>` : ''}
-                ${ev.sourceUrl ? `<a href="${ev.sourceUrl}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold">Source Advisory ↗</a>` : ''}
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
+      let filtered = allEvents.filter((e) => selectedCity === 'All Gauteng' || e.location.city === selectedCity);
+      if (selectedTiming === 'UPCOMING_ONLY') {
+        filtered = filtered.filter((e) => e.timingStatus === 'TODAY' || e.timingStatus === 'UPCOMING');
+      } else if (selectedTiming === 'UPCOMING_FIRST') {
+        filtered = filtered.filter((e) => e.timingStatus !== 'PAST');
+      }
+
+      const datedUpcomingCount = allEvents.filter((e) => e.timingStatus === 'TODAY' || e.timingStatus === 'UPCOMING').length;
+      const noticeEl = document.getElementById('upcomingNotice');
+      if (datedUpcomingCount === 0 && selectedTiming !== 'ALL') {
+        noticeEl.classList.remove('hidden');
+        noticeEl.innerHTML = `<strong>Heads up:</strong> DIRCO/Gov.za currently have 0 newly dated future media invites published right now. Showing active Kempton Park &amp; Gauteng diplomatic hubs and official registration portals below — or tap <strong>"All (Incl. Recent Archive)"</strong> above to view recent briefings.`;
+      } else {
+        noticeEl.classList.add('hidden');
+      }
+
+      document.getElementById('eventsList').innerHTML = filtered.length === 0
+        ? `<div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-600">No dated future events for <strong>${selectedCity}</strong> right now. Try <strong>All (Incl. Recent Archive)</strong> or open the <strong>Official Registration Portals</strong> in the header above.</div>`
+        : filtered.map((ev) => {
+            const mailSubject = encodeURIComponent('MEDIA RSVP: ' + ev.title);
+            const mailBody = encodeURIComponent(`Good day,\n\nPlease accept this RSVP to cover "${ev.title}" (${ev.date}) at ${ev.location.venueName} (${ev.location.fullStreetAddress}).\n\nFull Name:\nMedia House:\nPress Card / ID No.:\nMobile:\n\nKind regards,`);
+            const hasEmails = ev.rsvp.emails && ev.rsvp.emails.length > 0;
+            const mailUrl = hasEmails ? `mailto:${ev.rsvp.emails[0]}?subject=${mailSubject}&body=${mailBody}` : '';
+            const regUrl = ev.rsvp.registrationUrl || ev.sourceUrl || 'https://mrs.gcis.gov.za/';
+            const srcUrl = ev.sourceUrl || regUrl;
+
+            return `
+              <article class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                  <div class="flex flex-wrap gap-1.5">
+                    ${statusBadge(ev)}
+                    <span class="text-xs font-bold bg-indigo-100 text-indigo-900 px-2.5 py-0.5 rounded-full">📅 ${ev.date}</span>
+                    <span class="text-xs font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full">${ev.location.city}</span>
+                  </div>
+                  <span class="text-xs text-slate-500">${ev.hostOrganisation}</span>
+                </div>
+
+                <h2 class="text-base font-bold">${ev.title}</h2>
+                <p class="text-xs text-slate-700 mt-1"><strong>Date:</strong> ${ev.date} &nbsp;•&nbsp; <strong>Time:</strong> ${ev.startTime}</p>
+
+                <div class="mt-3 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                  <p class="text-[11px] font-bold uppercase text-slate-500">Address & Directions</p>
+                  <p class="text-sm font-semibold mt-0.5">${ev.location.venueName}</p>
+                  <p class="text-xs text-slate-700">${ev.location.fullStreetAddress}</p>
+                  <a href="${ev.location.googleMapsUrl}" target="_blank" class="inline-block mt-1.5 text-xs font-bold text-blue-700 underline">Open in Google Maps →</a>
+                </div>
+
+                <div class="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                  <p class="text-[11px] font-bold uppercase text-amber-900">Registration Website, Source &amp; How to RSVP</p>
+                  <p class="text-xs text-slate-800 mt-1">${ev.rsvp.instructions}</p>
+                  <p class="text-[11px] text-amber-900 mt-1"><strong>Note:</strong> ${ev.rsvp.accreditationNotes}</p>
+
+                  <div class="flex flex-wrap gap-2 mt-3">
+                    <a href="${regUrl}" target="_blank" class="px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">
+                      📝 Open Registration Website ↗
+                    </a>
+                    <a href="${srcUrl}" target="_blank" class="px-3.5 py-2 rounded-lg bg-blue-700 text-white text-xs font-bold">
+                      🌐 Source Website ↗
+                    </a>
+                    ${hasEmails ? `<a href="${mailUrl}" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">✉ 1-Tap Email RSVP</a>` : ''}
+                    ${ev.rsvp.phones && ev.rsvp.phones.length ? `<a href="tel:${ev.rsvp.phones[0].replace(/\s+/g, '')}" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold">📞 Call ${ev.rsvp.phones[0]}</a>` : ''}
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
 
       document.getElementById('panel-constructive').innerHTML = allEvents.map((ev) => `
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
@@ -220,10 +310,7 @@
           </div>
           <h3 class="text-base font-bold mt-1">${ev.title}</h3>
           <p class="text-xs text-slate-700 mt-1.5">${ev.constructiveBrief.whyItMatters}</p>
-          <p class="text-xs font-bold text-slate-500 uppercase mt-3">Questions for Media</p>
-          <ul class="list-disc list-inside text-xs text-slate-700 mt-1">
-            ${ev.constructiveBrief.questionsForMedia.map((q) => `<li>${q}</li>`).join('')}
-          </ul>
+          <a href="${ev.sourceUrl}" target="_blank" class="inline-block mt-2 text-xs font-bold text-blue-700 underline">Read Original Brief on Source Website ↗</a>
         </div>
       `).join('');
 
@@ -239,7 +326,7 @@
             <h3 class="text-base font-bold mt-1.5">${o.title}</h3>
             <p class="text-xs text-slate-600 mt-1">${o.summary}</p>
             <p class="text-xs text-slate-700 mt-2"><strong>Gauteng Hub:</strong> ${o.location}</p>
-            <a href="${o.url}" target="_blank" class="inline-block mt-3 px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Open &amp; Apply →</a>
+            <a href="${o.url}" target="_blank" class="inline-block mt-3 px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Open Registration &amp; Apply ↗</a>
           </div>
         `).join('');
     }
@@ -250,14 +337,22 @@
         const res = await fetch('/api/events');
         const data = await res.json();
         if (Array.isArray(data.events) && data.events.length > 0) {
-          allEvents = [...data.events, ...STARTER_EVENTS];
-          document.getElementById('liveStatus').textContent = `Live: ${data.events.length} DIRCO/Gov events loaded`;
+          // Merge live events + anchor hubs, keeping TODAY & UPCOMING strictly at the top
+          const rank = { TODAY: 1, UPCOMING: 2, ONGOING: 3, PAST: 4 };
+          allEvents = [...data.events, ...ANCHOR_HUBS].sort((a, b) => {
+            const rA = rank[a.timingStatus] || 3;
+            const rB = rank[b.timingStatus] || 3;
+            if (rA !== rB) return rA - rB;
+            if (a.timingStatus === 'UPCOMING') return (a.eventTimestamp || 0) - (b.eventTimestamp || 0);
+            return (b.eventTimestamp || 0) - (a.eventTimestamp || 0);
+          });
+          document.getElementById('liveStatus').textContent = `${data.upcomingCount || 0} upcoming • ${data.totalCount} total live items`;
         } else {
-          document.getElementById('liveStatus').textContent = 'Live feed checked (0 new items)';
+          document.getElementById('liveStatus').textContent = 'Live checked • Official Registration Portals ready';
         }
         document.getElementById('lastSynced').textContent = new Date().toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
       } catch {
-        document.getElementById('liveStatus').textContent = 'Offline / Anchor Hubs Active';
+        document.getElementById('liveStatus').textContent = 'Offline • Anchor Hubs Active';
       } finally {
         document.getElementById('syncBtn').textContent = '↻ Sync';
         renderAll();
